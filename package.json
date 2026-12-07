@@ -1,0 +1,17 @@
+{
+  "description": "Explainable due-diligence agent for new Solana pools, powered by CoinGecko onchain data.",
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "poolscout-solana",
+  "private": true,
+  "scripts": {
+    "demo": "node src/cli.ts --demo",
+    "demo:json": "node src/cli.ts --demo --json",
+    "scout": "node --env-file-if-exists=.env src/cli.ts",
+    "test": "node --test test/*.test.ts",
+    "web": "node --env-file-if-exists=.env src/server.ts"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

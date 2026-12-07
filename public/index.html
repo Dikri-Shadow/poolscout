@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoolScout: Solana new-pool due diligence</title>
+<meta name="description" content="PoolScout scores fresh Solana pools from CoinGecko onchain data and explains every risk point. Read-only, no trading.">
+<style>
+  /* Direction: a scout's field report. Paper, ink, one green accent.
+     Serif display for the verdict voice, sans for data that must scan fast.
+     Risk color is information, not decoration: green watch, amber caution, red avoid. */
+  :root{
+    color-scheme:light;
+    --paper:#f6f3ea; --card:#fffdf7; --ink:#1a231d; --muted:#46554b;
+    --line:#d9d2c0; --accent:#0f5c36; --accent-ink:#0b4527;
+    --watch:#0f5c36; --watch-bg:#e2efe4;
+    --caution:#7a4d00; --caution-bg:#f7ecd2;
+    --avoid:#9c1f27; --avoid-bg:#f8e3e1;
+    --focus:#0f5c36;
+  }
+  *{box-sizing:border-box}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:ui-sans-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.5}
+  button{cursor:pointer;font:inherit}
+  button:disabled{cursor:not-allowed;opacity:.55}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 20px}
+  header{padding:44px 0 8px}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;flex-wrap:wrap}
+  .brand{font-family:Georgia,"Times New Roman",serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);margin:0 0 14px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;
+    font-size:clamp(34px,5.6vw,54px);line-height:1.04;margin:0 0 14px;max-width:15ch}
+  .sub{color:var(--muted);font-size:18px;max-width:56ch;margin:0}
+  .stamp{border:2px solid var(--accent);color:var(--accent-ink);border-radius:6px;
+    padding:10px 14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    font-size:13px;transform:rotate(2deg);background:var(--card);white-space:nowrap;margin:0}
+  .stamp small{display:block;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 10px}
+  .btn{min-height:48px;padding:11px 20px;border-radius:8px;border:1.5px solid var(--ink);
+    background:var(--ink);color:#fff;font-weight:600;transition:background .15s,color .15s}
+  .btn:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+  .btn.secondary{background:transparent;color:var(--ink)}
+  .btn.secondary:hover{background:var(--watch-bg);color:var(--accent-ink);border-color:var(--accent)}
+  .btn:active{transform:translateY(1px)}
+  #status{color:var(--muted);margin:6px 0 0;min-height:1.5em}
+  #status.error{color:var(--avoid);font-weight:600}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin:22px 0 0;padding:14px 0;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .legend b{color:var(--ink)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .dot.watch{background:var(--watch)} .dot.caution{background:#b97e10} .dot.avoid{background:var(--avoid)}
+  .summary-strip{display:flex;gap:28px;flex-wrap:wrap;margin:20px 0 4px}
+  .summary-strip .n{font-family:Georgia,serif;font-size:32px;line-height:1}
+  .summary-strip .l{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 6px}
+  .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--ink);font-weight:600}
+  .chip:hover{border-color:var(--accent)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  main{padding:10px 0 30px}
+  .pool{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin:16px 0}
+  .pool-top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  .rank{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin:0}
+  .pool h2{font-family:Georgia,serif;font-size:30px;margin:2px 0;line-height:1.1;overflow-wrap:anywhere}
+  .dex{color:var(--muted);font-size:16px;margin:0}
+  .scorebox{text-align:right;min-width:170px}
+  .score{font-family:Georgia,serif;font-size:46px;line-height:1}
+  .score small{font-size:18px;color:var(--muted)}
+  .verdict{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:999px;
+    font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+  .verdict.watch{background:var(--watch-bg);color:var(--watch)}
+  .verdict.caution{background:var(--caution-bg);color:var(--caution)}
+  .verdict.avoid{background:var(--avoid-bg);color:var(--avoid)}
+  .score.watch{color:var(--watch)} .score.caution{color:var(--caution)} .score.avoid{color:var(--avoid)}
+  .meter{position:relative;height:10px;border-radius:5px;margin:16px 0 6px;overflow:hidden;
+    background:linear-gradient(to right,var(--watch-bg) 0 35%,var(--caution-bg) 35% 60%,var(--avoid-bg) 60% 100%);
+    border:1px solid var(--line)}
+  .meter .fill{position:absolute;top:0;bottom:0;left:0}
+  .fill.watch{background:var(--watch)} .fill.caution{background:#b97e10} .fill.avoid{background:var(--avoid)}
+  .meter-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;gap:8px;flex-wrap:wrap}
+  .summary{font-size:17px;margin:12px 0 0}
+  .data{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 20px;
+    margin:18px 0 0;padding:16px 0 0;border-top:1px dashed var(--line)}
+  .data dt{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+  .data dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .why{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;margin-top:18px}
+  .why h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin:0 0 8px;color:var(--muted)}
+  .why ul{list-style:none;margin:0;padding:0}
+  .why li{padding:7px 0;border-bottom:1px dotted var(--line);display:flex;gap:10px;align-items:baseline}
+  .pts{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--avoid)}
+  .ok-mark{color:var(--watch);font-weight:700}
+  .none{color:var(--muted)}
+  .addr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .addr code{font-size:12.5px;word-break:break-all;background:var(--paper);
+    border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+  .copy{min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--line);
+    background:transparent;font-weight:600;color:var(--ink)}
+  .copy:hover{border-color:var(--accent);color:var(--accent-ink)}
+  .state{border:1.5px dashed var(--line);border-radius:12px;padding:34px 22px;
+    text-align:center;color:var(--muted);margin:16px 0;background:var(--card)}
+  .state b{color:var(--ink);display:block;font-size:18px;margin-bottom:6px}
+  footer{border-top:1px solid var(--line);padding:22px 0 44px;color:var(--muted);font-size:14px}
+  footer p{margin:4px 0}
+  @media (max-width:640px){
+    header{padding-top:30px}
+    .stamp{transform:none}
+    .scorebox{text-align:left}
+    .why{grid-template-columns:1fr}
+    .controls .btn{flex:1 1 100%}
+    .pool{padding:18px}
+  }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="masthead">
+    <div>
+      <p class="brand">PoolScout field report</p>
+      <h1>New Solana pools, read like a skeptic.</h1>
+      <p class="sub">PoolScout pulls fresh pools from CoinGecko onchain data, scores each one from 0 (calm) to 100 (riskiest), and shows the reason behind every point. Ranked calmest first.</p>
+    </div>
+    <p class="stamp">Read-only<small>No trading. No signing. No wallet.</small></p>
+  </div>
+  <div class="controls">
+    <button class="btn" id="demo" type="button">Run offline demo</button>
+    <button class="btn secondary" id="live" type="button">Scan live Solana pools</button>
+  </div>
+  <p id="status" role="status">Demo data is synthetic and labeled. Live mode uses the keyless GeckoTerminal endpoint unless a CoinGecko key is set on the server.</p>
+  <div class="legend" aria-label="How to read the score">
+    <span><span class="dot watch"></span><b>Watch</b> risk under 35</span>
+    <span><span class="dot caution"></span><b>Caution</b> risk 35 to 59</span>
+    <span><span class="dot avoid"></span><b>Avoid</b> risk 60 and up</span>
+    <span>Every point comes from a named flag. No black box.</span>
+  </div>
+</header>
+<main class="wrap">
+  <section id="summary" aria-label="Batch summary"></section>
+  <div class="filters" id="filters" role="group" aria-label="Filter by verdict" hidden>
+    <button class="chip" type="button" data-filter="all" aria-pressed="true">All pools</button>
+    <button class="chip" type="button" data-filter="watch" aria-pressed="false">Watch</button>
+    <button class="chip" type="button" data-filter="caution" aria-pressed="false">Caution</button>
+    <button class="chip" type="button" data-filter="avoid" aria-pressed="false">Avoid</button>
+  </div>
+  <section id="results" aria-live="polite" aria-label="Pool report"></section>
+</main>
+<footer class="wrap">
+  <p>Data: CoinGecko onchain / GeckoTerminal. Solana integration is read-only pool discovery and due diligence.</p>
+  <p>Triage heuristic, not financial advice. A low score means nothing obviously wrong in these signals, not safe.</p>
+</footer>
+<script>
+const resultsEl = document.getElementById("results");
+const summaryEl = document.getElementById("summary");
+const filtersEl = document.getElementById("filters");
+const statusEl = document.getElementById("status");
+const demoBtn = document.getElementById("demo");
+const liveBtn = document.getElementById("live");
+let currentPools = [];
+let activeFilter = "all";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const usd = (n) => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+  if (Math.abs(v) >= 1e3) return "$" + (v / 1e3).toFixed(1) + "k";
+  return "$" + v.toFixed(0);
+};
+const age = (h) => (h < 1 ? Math.round(h * 60) + " min" : h < 48 ? h.toFixed(1) + " h" : (h / 24).toFixed(1) + " days");
+const pct = (n) => (Number(n) >= 0 ? "+" : "") + Number(n).toFixed(1) + "%";
+function poolCard(p, i) {
+  const flags = p.flags.length
+    ? p.flags.map((f) => `<li><span class="pts">+${f.points}</span><span>${esc(f.label)}</span></li>`).join("")
+    : `<li class="none">No risk flags fired.</li>`;
+  const reasons = p.reasons.length
+    ? p.reasons.map((r) => `<li><span class="ok-mark" aria-hidden="true">&#10003;</span><span>${esc(r)}</span></li>`).join("")
+    : `<li class="none">Nothing reassuring yet.</li>`;
+  const churn = p.reserveUsd > 0 ? (p.volume24hUsd / p.reserveUsd).toFixed(1) + "x" : "n/a";
+  const fdvRatio = p.fdvUsd > 0 && p.reserveUsd > 0 ? (p.fdvUsd / p.reserveUsd).toFixed(1) + "x" : "n/a";
+  return `
+  <article class="pool">
+    <div class="pool-top">
+      <div>
+        <p class="rank">Rank ${i + 1} of ${currentPools.length}, calmest first</p>
+        <h2>${esc(p.symbol)} <span class="dex">on ${esc(p.dex)}</span></h2>
+        <p class="dex">${esc(p.name)}</p>
+      </div>
+      <div class="scorebox">
+        <div class="score ${esc(p.verdict)}">${p.riskScore}<small>/100 risk</small></div>
+        <span class="verdict ${esc(p.verdict)}">${esc(p.verdict)}</span>
+      </div>
+    </div>
+    <div class="meter" role="img" aria-label="Risk score ${p.riskScore} of 100, verdict ${esc(p.verdict)}">
+      <div class="fill ${esc(p.verdict)}" style="width:${Math.min(100, Math.max(0, p.riskScore))}%"></div>
+    </div>
+    <div class="meter-labels"><span>0 calm</span><span>35 caution</span><span>60 avoid</span><span>100 riskiest</span></div>
+    <p class="summary">${esc(p.summary)}</p>
+    <dl class="data">
+      <div><dt>Pool age</dt><dd>${age(p.ageHours)}</dd></div>
+      <div><dt>Reserves</dt><dd>${usd(p.reserveUsd)}</dd></div>
+      <div><dt>24h volume</dt><dd>${usd(p.volume24hUsd)}</dd></div>
+      <div><dt>Volume / reserves</dt><dd>${churn}</dd></div>
+      <div><dt>24h price</dt><dd>${pct(p.priceChange24hPct)}</dd></div>
+      <div><dt>FDV</dt><dd>${p.fdvUsd > 0 ? usd(p.fdvUsd) : "n/a"}</dd></div>
+      <div><dt>FDV / reserves</dt><dd>${fdvRatio}</dd></div>
+      <div><dt>24h trades</dt><dd>${Number(p.buys24h).toLocaleString()} buys / ${Number(p.sells24h).toLocaleString()} sells</dd></div>
+      <div><dt>Unique traders</dt><dd>${(Number(p.buyers24h) + Number(p.sellers24h)).toLocaleString()}</dd></div>
+    </dl>
+    <div class="why">
+      <div><h3>Why points were added</h3><ul>${flags}</ul></div>
+      <div><h3>What looks fine</h3><ul>${reasons}</ul></div>
+    </div>
+    <div class="addr">
+      <code>${esc(p.poolAddress)}</code>
+      <button class="copy" type="button" data-copy="${esc(p.poolAddress)}">Copy pool address</button>
+    </div>
+  </article>`;
+}
+function render() {
+  const counts = { watch: 0, caution: 0, avoid: 0 };
+  for (const p of currentPools) counts[p.verdict] = (counts[p.verdict] || 0) + 1;
+  summaryEl.innerHTML = currentPools.length ? `
+    <div class="summary-strip">
+      <div><div class="n">${currentPools.length}</div><div class="l">Pools scanned</div></div>
+      <div><div class="n">${counts.watch}</div><div class="l">Watch</div></div>
+      <div><div class="n">${counts.caution}</div><div class="l">Caution</div></div>
+      <div><div class="n">${counts.avoid}</div><div class="l">Avoid</div></div>
+    </div>` : "";
+  filtersEl.hidden = !currentPools.length;
+  const shown = currentPools.map((p, i) => [p, i])
+    .filter(([p]) => activeFilter === "all" || p.verdict === activeFilter);
+  if (!currentPools.length) {
+    resultsEl.innerHTML = `<div class="state"><b>No pools returned.</b>The feed came back empty. Wait a minute and run the scan again.</div>`;
+    return;
+  }
+  if (!shown.length) {
+    resultsEl.innerHTML = `<div class="state"><b>No ${esc(activeFilter)} pools in this batch.</b>That is a real result, not a loading error. Pick another filter or scan live.</div>`;
+    return;
+  }
+  resultsEl.innerHTML = shown.map(([p, i]) => poolCard(p, i)).join("");
+}
+async function load(path, label) {
+  demoBtn.disabled = true; liveBtn.disabled = true;
+  statusEl.classList.remove("error");
+  statusEl.textContent = "Loading " + label + ". Scoring every pool, point by point.";
+  resultsEl.innerHTML = `<div class="state"><b>Scouting pools.</b>Fetching ${esc(label)} and checking liquidity, age, churn, flow, and valuation.</div>`;
+  summaryEl.innerHTML = ""; filtersEl.hidden = true;
+  try {
+    const res = await fetch(path);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    currentPools = data.pools || [];
+    activeFilter = "all";
+    for (const chip of filtersEl.querySelectorAll(".chip"))
+      chip.setAttribute("aria-pressed", String(chip.dataset.filter === "all"));
+    statusEl.textContent = "Source: " + data.source + ". Generated " + data.generatedAt + ".";
+    render();
+  } catch (err) {
+    currentPools = [];
+    statusEl.classList.add("error");
+    statusEl.textContent = "Could not load pools: " + err.message;
+    resultsEl.innerHTML = `<div class="state"><b>The scan failed.</b>${esc(err.message)}<br>Run the offline demo to see the report format, or retry the live scan in a minute.</div>`;
+    summaryEl.innerHTML = ""; filtersEl.hidden = true;
+  } finally {
+    demoBtn.disabled = false; liveBtn.disabled = false;
+  }
+}
+filtersEl.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  activeFilter = chip.dataset.filter;
+  for (const c of filtersEl.querySelectorAll(".chip"))
+    c.setAttribute("aria-pressed", String(c === chip));
+  render();
+});
+resultsEl.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-copy]");
+  if (!btn) return;
+  try {
+    await navigator.clipboard.writeText(btn.dataset.copy);
+    btn.textContent = "Copied";
+  } catch {
+    btn.textContent = "Copy failed, select the address";
+  }
+  setTimeout(() => { btn.textContent = "Copy pool address"; }, 2000);
+});
+demoBtn.addEventListener("click", () => load("/api/demo", "offline demo (synthetic data)"));
+liveBtn.addEventListener("click", () => load("/api/live", "live Solana pools"));
+load("/api/demo", "offline demo (synthetic data)");
+</script>
+</body>
+</html>
