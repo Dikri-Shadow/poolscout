@@ -1,7 +1,7 @@
 # PoolScout: Solana New-Pool Due Diligence Agent
 
-New Solana pools appear every minute. Most of them are traps: thin liquidity,
-one-sided buying, wash-like volume, or a valuation with no depth under it.
+New Solana pools appear all day, and from our own scans most of them have
+thin liquidity, one-sided buying, or a valuation with no depth under it.
 Reading raw DEX feeds pool by pool is slow, and a single opaque "score" does
 not tell you what to do next.
 
@@ -18,7 +18,7 @@ Built for the Superteam Long Tail track: AI Agents with CoinGecko Data.
 
 - Liquidity depth: can you exit without moving the price yourself?
 - Pool age: most new pools die in their first hours.
-- Churn: 24h volume many times the reserves smells like wash activity.
+- Churn: 24h volume many times the reserves is not normal trading depth.
 - Price violence: a 400% move in a day is not a calm market.
 - Flow balance: 90% buys means late buyers may be exit liquidity.
 - FDV versus reserves: a huge valuation on tiny depth is a trap door.
@@ -50,6 +50,8 @@ its verdict in the open. The full thresholds live in `src/score.ts` and
 are covered by the test suite.
 
 ## Web UI
+
+![PoolScout web UI: field report with risk scores, verdicts, and the read-only stamp](docs-ui.png)
 
 `npm run web` serves a report page at http://localhost:4173 with the same
 scoring as the CLI: batch summary (how many watch, caution, avoid),
@@ -83,8 +85,9 @@ Three ways to run it, in order of setup:
 
 1. **Offline demo, no key, no network.** `npm run demo` scores the bundled
    fixture, which is synthetic data in the exact shape of the API response
-   and is labeled synthetic in every output. This is what the demo video
-   starts with, so recording never depends on rate limits.
+   and is labeled synthetic in every output. In the demo video this is
+   the controlled breakdown segment, after the live scan, so the
+   extremes can be explained point by point.
 2. **Live, keyless.** `npm run scout` reads real new Solana pools from the
    GeckoTerminal endpoint. Shared limit is around 5 calls per minute, so
    it is fine for a look, not for a loop.
