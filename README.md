@@ -53,6 +53,8 @@ are covered by the test suite.
 
 ![PoolScout web UI: field report with risk scores, verdicts, and the read-only stamp](docs-ui.png)
 
+![PoolScout web UI on mobile: same field report, verdict legend and batch summary](docs-ui-mobile.png)
+
 `npm run web` serves a report page at http://localhost:4173 with the same
 scoring as the CLI: batch summary (how many watch, caution, avoid),
 verdict filters, a risk meter per pool with the 35 and 60 thresholds
@@ -123,9 +125,10 @@ Live mode prints the same report from real pools. A live run during
 development ranked a 1-minute-old Meteora pool at risk 36 (caution) and a
 2-minute-old Pump.fun pool down 67% at risk 52, with the same explanations.
 
-## Data source
+## How CoinGecko API is used
 
-CoinGecko onchain API, powered by GeckoTerminal:
+CoinGecko onchain data is the core of the product: every score comes
+from the CoinGecko onchain API, powered by GeckoTerminal.
 
 - With a key: `GET https://api.coingecko.com/api/v3/onchain/networks/solana/new_pools`
   with header `x-cg-demo-api-key`, or the Pro host with `x-cg-pro-api-key`
@@ -135,8 +138,14 @@ CoinGecko onchain API, powered by GeckoTerminal:
   `GET https://api.geckoterminal.com/api/v2/networks/solana/new_pools`
   (shared limit around 5 calls per minute, attribution required).
 
-The Solana integration is read-only pool discovery and due diligence. No
-trading, no signing, no custody.
+## How Solana is used
+
+PoolScout reads Solana onchain data: the newest pools across Solana
+DEXes (Raydium, Pump.fun, Meteora, and others as they appear in the
+feed), their reserves, volume, price movement, transactions, and
+unique traders. The integration is read-only pool discovery and due
+diligence on Solana pools. No trading, no signing, no custody, no
+wallet connection.
 
 ## Architecture
 
